@@ -1,0 +1,111 @@
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:#fff;height:100%;overflow:hidden;overscroll-behavior:none}
+body{font-family:"Pretendard","Apple SD Gothic Neo","Noto Sans KR",sans-serif;color:#111;user-select:none;-webkit-user-select:none;touch-action:none}
+#board{position:fixed;left:0;top:0;width:100%;height:calc(100% - 52px);display:block;cursor:grab;touch-action:none}
+#board.drag{cursor:grabbing}
+#board.penmode{cursor:crosshair}
+text{text-anchor:middle}
+
+/* 도형 */
+.sh{stroke-linejoin:round;stroke-width:3.5}
+.k-org .sh,.k-army .sh{stroke-width:6}
+.k-person .sh{stroke-width:3}
+.k-pol .sh{stroke-width:3.5}
+.k-note .sh{stroke-width:2;stroke-dasharray:6 5;fill:#FAF9F6}
+.lbl{font-weight:900;fill:#111;letter-spacing:-.3px}
+.k-person .lbl{font-weight:800}
+.k-pol .lbl{font-weight:800}
+.k-note .lbl{font-weight:600;fill:#6E6A62}
+.node,.band{cursor:pointer}
+.link{fill:none;stroke-width:3.5;stroke-linecap:round;stroke-linejoin:round}
+.link.dash{stroke-dasharray:8 6}
+
+/* 띠 */
+.band.long .bsh{fill:#F1EFEA;stroke:#8A857C;stroke-width:2}
+.band.long .blbl{font-size:18px;font-weight:800;fill:#3A3731;text-anchor:start}
+.band.period .bsh{fill:#2A2622}
+.band.period .blbl{font-size:20px;font-weight:900;fill:#fff;text-anchor:start}
+.band.r-chn.period .bsh{fill:#0B47A8}
+
+/* 배경 */
+.guide{stroke:rgba(17,17,17,.10);stroke-width:2;stroke-dasharray:4 8}
+.rowdiv{stroke:#111;stroke-width:2.5}
+.subdiv{stroke:#D9D5CD;stroke-width:1.5;stroke-dasharray:8 6}
+.sidebg{fill:#fff;filter:drop-shadow(3px 0 3px rgba(0,0,0,.14))}
+.slab{fill:#2A2622}
+.slabt{font-weight:900;fill:#fff}
+.ssub{fill:#F1EFEA;stroke:#CFCAC0;stroke-width:1.2}
+.ssubt{font-weight:800;fill:#3A3731}
+.corner .slabt{fill:#111}
+
+/* 연도 축 */
+.axbg{fill:#fff}
+.stuck .axis .axbg{filter:drop-shadow(0 4px 3px rgba(0,0,0,.16))}
+.rail{stroke:#111;stroke-width:3}
+.tk{stroke:#111;stroke-width:2.5}
+.yr{font-size:15px;font-weight:700;fill:#8A857C}
+.yr.major{font-size:32px;font-weight:900;fill:#111}
+.wev{font-size:14px;font-weight:600;fill:#8A857C}
+.wev.major{font-size:17px;font-weight:900;fill:#D0302B}
+.wdot{fill:#fff;stroke:#D0302B;stroke-width:3.5}
+
+/* 말풍선 */
+.tipbg{fill:#FFFBEA;stroke:#111;stroke-width:2;filter:drop-shadow(0 3px 4px rgba(0,0,0,.2))}
+.tipt{font-size:21px;font-weight:700;fill:#111;text-anchor:start}
+.tipyr{font-weight:900;fill:#C0271F}
+
+/* 펜 */
+.ink path{fill:none;stroke-width:5;stroke-linecap:round;stroke-linejoin:round}
+
+/* 학생용: 글자·연도를 비우고 도형·화살표는 그대로, 교사 메모는 숨김 */
+.student .node:not(.show) .lbl,.student .band:not(.show) .blbl,.student .yr,.student .wev:not(.major){visibility:hidden}
+.student .k-note{display:none}
+.student .node.show .lbl,.student .band.long.show .blbl{fill:#C0271F}
+
+/* 하단 조작부 */
+#hud{position:fixed;left:0;right:0;bottom:0;height:52px;display:flex;align-items:center;gap:8px;padding:0 10px;background:#F4F2EE;border-top:1.5px solid #D9D5CD;font-size:15px}
+#hud button{height:38px;min-width:42px;padding:0 10px;border:1.5px solid #2E2B26;border-radius:8px;background:#fff;font:inherit;font-weight:800;cursor:pointer;color:#111}
+#hud button.on{background:#2E2B26;color:#fff}
+#hud #pcol{min-width:38px;width:38px;border-radius:50%}
+#hud .ttl{font-weight:800;white-space:nowrap}
+#hud .now{color:#6E6A62;white-space:nowrap;min-width:170px}
+#hud .sep{width:1px;height:26px;background:#CFCAC0}
+#hud .mode{border-radius:18px}
+#map{position:relative;flex:1;height:30px;border-radius:6px;background:#E6E2DA;cursor:pointer;overflow:hidden}
+#map .seg{position:absolute;top:0;bottom:0;border-right:1px solid #fff;font-size:12.5px;font-weight:700;color:#fff;display:flex;align-items:center;justify-content:center;white-space:nowrap;overflow:hidden}
+#map .s0{background:#7C3128}#map .s1{background:#C0665A}#map .s2{background:#C98A80}#map .s3{background:#4A1E19}#map .s4{background:#2E1310}
+#map .s5{background:#6B4E2E}#map .s6{background:#8A6A3E}#map .s7{background:#3E4A5C}#map .s8{background:#2A3441}
+#map .win{position:absolute;top:1px;bottom:1px;border:3px solid #111;border-radius:5px;background:rgba(255,255,255,.28)}
+@media (max-width:1100px){#hud .ttl{display:none}}
+@media (max-width:900px){#hud .now{display:none}}
+
+/* 색 = 세력, 모양 = 종류 */
+.sh{stroke-width:3.5}
+.k-ev .sh{stroke-width:3}
+.k-pol .sh{stroke-width:3}
+.k-person .sh{stroke-width:2.5}
+.k-ctx .sh{stroke-width:2.5;stroke-dasharray:7 5}
+.k-ctx .lbl{fill:#57534B;font-weight:700}
+.dia{stroke:#fff;stroke-width:2.5}
+.band.long .bsh{fill:#EDE8E3;stroke:#6B5B50;stroke-width:1.5}
+.band.long .bcap{fill:#6B5B50}
+.band.long .blbl{font-size:18px;font-weight:800;fill:#3A302A}
+.byr{font-size:14px;font-weight:700;fill:#6B5B50;text-anchor:end}
+.band.period .bsh{fill:#3F342D}
+.band.r-chn.period .bsh{fill:#1F56C9}
+.student .byr{visibility:hidden}
+.student .node.show .lbl,.student .band.long.show .blbl{fill:#111;text-decoration:underline}
+/* 세계사 표시: 빨강은 사회주의에 쓰므로 먹색 + 노란 점 */
+.wev.major{fill:#111}
+.wdot{fill:#F2B705;stroke:#111;stroke-width:2.5}
+.tipyr{fill:#1F56C9}
+
+/* 색면: 옅은 채움 + 얇은 테두리, 글자는 세력 색을 짙게 */
+.k-org .sh,.k-army .sh{stroke-width:3.5}
+.l-R .lbl{fill:#123A8C}.l-L .lbl{fill:#8E1B10}.l-U .lbl{fill:#52237A}.l-M .lbl{fill:#7A4E0E}.l-A .lbl{fill:#075C3E}
+
+/* 범례 */
+#legend{position:fixed;right:12px;bottom:64px;display:grid;grid-template-columns:repeat(2,auto);gap:4px 14px;padding:12px 14px;background:rgba(255,255,255,.96);border:1.5px solid #2E2B26;border-radius:10px;font-size:14px;font-weight:700;box-shadow:0 4px 12px rgba(0,0,0,.15);z-index:5}
+#legend b{grid-column:1/-1;font-size:13px;color:#6E6A62;margin-top:4px}
+#legend span{display:flex;align-items:center;gap:6px;white-space:nowrap}
+#legend.off{display:none}

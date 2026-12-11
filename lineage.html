@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>단체 계보 연표</title>
+<style>@font-face{font-family:Pretendard;src:url(./assets/Pretendard-SemiBold.woff2) format("woff2");font-weight:600 900}</style>
+<link rel="stylesheet" href="./assets/lineage/engine.css">
+</head>
+<body class="teacher">
+<svg id="board"></svg>
+<div id="hud">
+  <button id="prev" title="← 이전">◀</button>
+  <span class="ttl" id="ttl"></span>
+  <span class="now" id="now"></span>
+  <div id="map" title="눌러서 이동"></div>
+  <button id="up" title="↑ 위 화면">▲</button>
+  <button id="down" title="↓ 아래 화면">▼</button>
+  <span class="sep"></span>
+  <button id="pen" title="P 펜 켜기·끄기">✎ 펜</button>
+  <button id="pcol" title="C 펜 색"></button>
+  <button id="undo" title="Backspace 한 획 지우기">↶</button>
+  <button id="clear" title="Delete 모두 지우기">지우기</button>
+  <span class="sep"></span>
+  <button id="lg" title="L 범례">범례</button>
+  <button id="zout" title="축소 (−)">−</button>
+  <button id="zin" title="확대 (+)">+</button>
+  <button class="mode" id="mode" title="T 키로 전환"></button>
+  <button id="next" title="→ 다음">▶</button>
+</div>
+<div id="legend"></div>
+<script type="module" src="./assets/lineage/load.js"></script>
+</body>
+</html>

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {cpSync,existsSync,readFileSync,readdirSync,rmSync,mkdirSync,statSync,writeFileSync} from 'node:fs';
 import {join} from 'node:path';
 
-const pages=['index.html','example/index.html','classroom.html','data-explorer.html','sheet-schema-dashboard.html','package-studio.html','history-map.html','lens.html','visual-ideas.html','japan.html','swimlane.html','swimlane-focus.html','event-map-demo.html','cuba-story.html','berlin-story.html','asia-stories.html','territory-map.html'];
+const pages=['index.html','example/index.html','classroom.html','data-explorer.html','sheet-schema-dashboard.html','package-studio.html','history-map.html','lens.html','visual-ideas.html','japan.html','swimlane.html','swimlane-focus.html','event-map-demo.html','cuba-story.html','berlin-story.html','asia-stories.html','territory-map.html','lineage.html'];
 const scripts=['app.js','constellation-layout.js','data.js','history.js','lens-layout.js','lens.js','sheet-config.js','sheet-snapshot.js','sheets.js','views.js','visual-ideas.js','japan-board.js','swimlane-data.js','event-map-links.js'];
 const styles=['style.css','design.css','views.css','data-explorer.css','lens.css','japan-board.css'];
 const catalogDir='mockups/modal-catalog/';
