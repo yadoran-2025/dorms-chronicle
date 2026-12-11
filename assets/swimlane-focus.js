@@ -1,4 +1,4 @@
-import {importanceLabels,loadSwimlane,swimlaneDateRange,eventPeriods,eventMonthLabel,packTimelineItems,placeRelationLabel,cardRelationPaths,relationChain} from '../swimlane-data.js';
+import {importanceLabels,loadSwimlane,swimlaneDateRange,eventPeriods,eventMonthLabel,packTimelineItems,placeRelationLabel,cardRelationPaths,relationChain,sameYearChains,chainRelationPath} from '../swimlane-data.js';
 import {getSwimlaneEmbed,setupSwimlaneModal} from './swimlane-modal.js';
 
 const $=id=>document.getElementById(id);
@@ -73,7 +73,7 @@ async function init(){
  const initial=/^\d{4}(-(0[1-9]|1[0-2]))?$/.test(requested)?bounds(requested).start:null;
  let anchor=initial??Math.min(...events.map(e=>intervals.get(e.id).start));
  let size=initial!==null?12:frame?.hasAttribute('data-package-draft')?0:36;
- let sequence=null,allEdges=false,fontsReady=false,animatedRange='';
+ let sequence=null,allEdges=false,flow=false,fontsReady=false,animatedRange='';
  let selected='',relationFocus=null,preferred=null,anchors=new Map(),start,end,ticks,plotWidth;
  const laneOverrides=new Set();
  let expandByDefault=false;
@@ -452,6 +452,10 @@ async function init(){
   selected='';relationFocus=null;render();
  };
  $('relations').onclick=()=>open('all');
+ const flowButton=$('flow');
+ flowButton.onclick=()=>{
+  flow=!flow;flowButton.setAttribute('aria-pressed',String(flow));render();
+ };
  const allEdgesButton=$('all-edges');
  allEdgesButton.onclick=()=>{
   allEdges=!allEdges;allEdgesButton.setAttribute('aria-pressed',String(allEdges));drawEdges();
@@ -575,7 +579,14 @@ async function init(){
   const body=make('div','band-items');
   section.append(body);track.append(section);
   const blocks=[],years=new Map();
-  for(const r of items){
+  const chainOf=new Map();
+  const chains=flow?sameYearChains(items,relations):[];
+  for(const members of chains){
+   const node=make('div','year-chain');
+   body.append(node);
+   for(const member of members)chainOf.set(member.id,node);
+  }
+  for(const r of [...chains.flat(),...items.filter(item=>!chainOf.has(item.id))]){
    const date=r.date||r.start;
    const mark=eventButton(r);
    let card=mark;
@@ -602,6 +613,15 @@ async function init(){
     card.append(hide);
    }
    const interval=intervals.get(r.id),left=x(interval.start),right=x(interval.end);
+   const chain=chainOf.get(r.id);
+   if(chain){
+    const when=eventMonthLabel(r);
+    if(when)mark.append(make('small','when',when));
+    chain.append(card);addAnchor(r.id,mark);
+    if(!chain.dataset.left)chain.dataset.left=left;
+    chain.dataset.left=Math.min(+chain.dataset.left,left);
+    continue;
+   }
    if(!r.end&&/^\d{4}$/.test(date)){
     if(!years.has(date)){
      const group=make('div','year-events');group.append(make('h4','',date+'년'));
@@ -637,6 +657,12 @@ async function init(){
    }
    blocks.push({node:card,start:duration?Math.min(labelLeft,left):Math.min(labelLeft,dotX-4),
     end:Math.max(labelLeft+width,duration?right:dotX+4)+5,above:duration?0:13});
+  }
+  for(const node of new Set(chainOf.values())){
+   const width=node.offsetWidth;
+   const left=Math.max(0,Math.min(+node.dataset.left,plotWidth-width));
+   node.style.left=left+'px';
+   blocks.push({node,start:left,end:left+width+5});
   }
   const packed=packTimelineItems(blocks);
   const heights=[],headroom=[];
@@ -716,8 +742,16 @@ async function init(){
   const drawOrder=r=>r.id===relationFocus?.id?2:Number(isActive(r));
   const links=[];
   const pending=new Set(sequence?.steps.slice(sequence.index).map(step=>step.id));
+  const chainPair=rel=>{
+   for(const from of anchors.get(rel.fromId)||[]){
+    const chain=from.closest('.year-chain');
+    const to=chain&&(anchors.get(rel.toId)||[]).find(node=>chain.contains(node));
+    if(to)return {chain,from,to};
+   }
+  };
   for(const rel of [...relations].sort((a,b)=>drawOrder(a)-drawOrder(b))){
-   if((!allEdges&&!isActive(rel))||pending.has(rel.fromId)||pending.has(rel.toId))continue;
+   const stacked=chainPair(rel);
+   if((!allEdges&&!isActive(rel)&&!stacked)||pending.has(rel.fromId)||pending.has(rel.toId))continue;
    const sources=candidates(rel.fromId),targets=candidates(rel.toId);
    let nearest=Infinity,pair;
    for(const from of sources)for(const to of targets){
@@ -727,6 +761,7 @@ async function init(){
     nearest=distance;
     pair={from,to};
    }
+   if(stacked)pair={from:stacked.from,to:stacked.to};
    if(!pair){
     const from=sources[0],to=targets[0];
     if((!from&&rel.fromType!=='event')||(!to&&rel.toType!=='event')||(!from&&!to))continue;
@@ -736,7 +771,12 @@ async function init(){
    const {from,to}=pair;
    const group=from?.closest('.year-events');
    const sameGroup=!!group&&group===to?.closest('.year-events');
-   links.push({id:rel.id,rel,from:from&&box(from),to:to&&box(to),sameGroup});
+   let chainPath;
+   if(stacked){
+    const cards=[...stacked.chain.querySelectorAll('.event')];
+    chainPath=chainRelationPath(box(from),box(to),cards.indexOf(to)-cards.indexOf(from)===1);
+   }
+   links.push({id:rel.id,rel,from:from&&box(from),to:to&&box(to),sameGroup,chainPath});
   }
   const paths=cardRelationPaths(links,origin.width);
   const labelBounds={
@@ -746,12 +786,12 @@ async function init(){
   };
   let occupied,fallbackRelation;
   for(const [i,{rel,from,to}] of links.entries()){
-   const d=paths[i];
+   const d=links[i].chainPath||paths[i];
    const pressed=rel.id===relationFocus?.id;
    const active=isActive(rel),marker=active?'active':'normal';
    const style=!from||!to?'partial ':rel.status==='draft'?'draft ':'';
    const path=svg('path',{class:'edge '+style+(active?'focus':selected||relationFocus?'muted':''),d,'marker-end':'url(#'+marker+')','data-relation':rel.id});
-   if(from)path.setAttribute('marker-start','url(#'+marker+'-start)');
+   if(from&&!links[i].chainPath)path.setAttribute('marker-start','url(#'+marker+'-start)');
    const hit=svg('path',{class:'edge-hit',d,role:'button',tabindex:0,'data-relation':rel.id,'aria-pressed':String(pressed),'aria-label':rel.fromName+' → '+rel.toName});
    hit.onclick=()=>{
     relationFocus=pressed?null:{id:rel.id,...relationChain(relations,rel)};
@@ -762,7 +802,7 @@ async function init(){
    hit.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();if(!e.repeat)hit.onclick();}};
    layer.append(path,hit);
    if(pressed||(!relationFocus&&active)){
-    occupied??=[...viewport.querySelectorAll('.band-items > :is(.event,.room-event-card,.year-events)')].map(box);
+    occupied??=[...viewport.querySelectorAll('.band-items > :is(.event,.room-event-card,.year-events,.year-chain)')].map(box);
     const mid=path.getPointAtLength(path.getTotalLength()/2);
     const name=labels[rel.kind]||rel.label||'관계';
     const label=svg('text',{class:'edge-label'});label.textContent=name;layer.append(label);

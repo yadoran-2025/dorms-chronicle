@@ -247,6 +247,43 @@ export function cardRelationPaths(links, width) {
   });
 }
 
+// Point events of one year that are linked by a relation are drawn as one
+// vertical chain. Each chain lists causes above their results.
+export function sameYearChains(items, relations) {
+  const byId = new Map(items.filter(item => !item.end && item.date).map(item => [item.id, item]));
+  const links = relations.filter(({fromId, toId}) => fromId !== toId && byId.has(fromId) && byId.has(toId) &&
+    byId.get(fromId).date.slice(0, 4) === byId.get(toId).date.slice(0, 4));
+  const group = new Map();
+  const root = id => group.has(id) ? root(group.get(id)) : id;
+  for (const {fromId, toId} of links) if (root(fromId) !== root(toId)) group.set(root(toId), root(fromId));
+  const chains = new Map();
+  for (const id of new Set(links.flatMap(link => [link.fromId, link.toId]))) {
+    if (!chains.has(root(id))) chains.set(root(id), []);
+    chains.get(root(id)).push(byId.get(id));
+  }
+  return [...chains.values()].map(members => {
+    const waiting = [...members].sort((a, b) => a.date.localeCompare(b.date));
+    const ordered = [];
+    while (waiting.length) {
+      const next = waiting.findIndex(item => !links.some(link => link.toId === item.id && waiting.some(other => other.id === link.fromId)));
+      ordered.push(...waiting.splice(Math.max(next, 0), 1));
+    }
+    return ordered;
+  });
+}
+
+// Neighbours get a straight arrow. Anything further apart goes round the left
+// side so the line never passes behind the cards in between.
+export function chainRelationPath(from, to, adjacent) {
+  if (adjacent) {
+    const x = Math.max(from.left, to.left) + 22;
+    return `M ${x} ${from.bottom} V ${to.top}`;
+  }
+  const middle = box => (box.top + box.bottom) / 2;
+  const trunk = Math.min(from.left, to.left) - 11;
+  return `M ${from.left} ${middle(from)} H ${trunk} V ${middle(to)} H ${to.left}`;
+}
+
 export function relationChain(relations, edge) {
   const relationIds = new Set([edge.id]);
   const recordIds = new Set();

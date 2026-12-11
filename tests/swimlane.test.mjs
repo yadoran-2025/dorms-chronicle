@@ -216,3 +216,13 @@ test('a card shows its month, or its years when it spans more than one', () => {
   assert.equal(eventMonthLabel({date: '1926-06-10', end: '1926-06-12'}), '6월');
   assert.equal(eventMonthLabel({date: '1929', end: '1929'}), '');
 });
+
+test('same-year linked events stack with the cause on top',async()=>{
+ const {sameYearChains,chainRelationPath}=await import('../swimlane-data.js');
+ const items=[{id:'c',date:'1948-08-15'},{id:'a',date:'1948-05-10'},{id:'b',date:'1948-07-17'},{id:'d',date:'1949'},{id:'e',date:'1948'}];
+ const relations=[{fromId:'a',toId:'b'},{fromId:'b',toId:'c'},{fromId:'c',toId:'d'}];
+ assert.deepEqual(sameYearChains(items,relations).map(chain=>chain.map(item=>item.id)),[['a','b','c']]);
+ const top={left:20,right:120,top:0,bottom:30},low={left:20,right:120,top:48,bottom:78};
+ assert.equal(chainRelationPath(top,low,true),'M 42 30 V 48');
+ assert.equal(chainRelationPath(top,low,false),'M 20 15 H 9 V 63 H 20');
+});
